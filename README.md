@@ -23,9 +23,15 @@ segunda lista de relaciones que se pueda desincronizar.
 - **Inserción de campos entre filas existentes**, no solo al final.
 - **Timestamps de ciclo de vida al final** (`created_at`, `updated_at`,
   `deleted_at`), y `deleted_at` incluido en las tablas nuevas.
-- **Un clic en una tabla** abre el inspector lateral con su edición.
+- **Selección contextual**: un clic en una tabla abre el inspector lateral y
+  resalta sus tablas y relaciones; al pasar el cursor, las tablas no relacionadas
+  se atenúan.
 - **Relaciones gráficas** con cardinalidad: uno a muchos, uno a uno y muchos a
-  muchos, incluyendo tablas pivote y auto-referencias.
+  muchos, incluyendo tablas pivote y auto-referencias. Cada relación tiene color
+  propio, etiqueta con el campo foráneo o la tabla pivote, enrutado ortogonal por
+  carriles y selección con un clic.
+- **Tablas sin relaciones** agrupadas en una bandeja "No relations" al pie del
+  canvas, con sus campos completos y un toggle para mostrarlas u ocultarlas.
 - **Campos con tipo, longitud, precisión, valores enum, default, nullabilidad,
   unique, unsigned y auto-incremento**.
 - **Contexto global para IA** generado desde el esquema, más `AGENTS.md` y un
@@ -202,7 +208,8 @@ DBER_EDITOR=false
    dentro de `references`. La relación inversa se deriva automáticamente.
 5. Una relación uno a uno es una clave foránea con `unique: true`.
 6. Una relación muchos a muchos usa una tabla pivote con `"pivot": true`, al
-   menos dos claves foráneas y una clave primaria compuesta.
+   menos dos claves foráneas y, normalmente, una clave primaria compuesta con
+   ambas claves.
 7. `created_at`, `updated_at` y `deleted_at` son campos explícitos. No hay
    convenciones ocultas. Los tres se mantienen al final del listado de campos.
 8. Las tablas nuevas creadas desde el visor incluyen `created_at`, `updated_at`
@@ -226,8 +233,9 @@ Dber no guarda una lista paralela de relaciones. Las calcula así:
 
 Una tabla pivote puede tener columnas extra si el esquema las declara, pero la
 relación directa muchos-a-muchos solo se deriva cuando hay exactamente dos claves
-foráneas. Las claves foráneas de la tabla pivote siguen visibles cuando activas
-"Show pivot tables on canvas".
+foráneas. Las tablas pivote se muestran en el canvas por defecto, con sus columnas
+y claves foráneas. El toggle "Show unrelated tables" solo agrupa las tablas que no
+participan en ninguna relación.
 
 ### Ejemplo incluido: Spatie Permission
 
@@ -290,24 +298,29 @@ La ruta principal es `/dber` (configurable).
 
 - **Sidebar**: busca por tabla, campo, tipo o tabla referenciada.
 - **Canvas**: arrastra tablas, hace zoom con la rueda, panea con el fondo y hace
-  clic en una tabla para abrir su inspector. "Fit view" y "Auto arrange"
-  reordenan el diagrama.
+  clic en una tabla para abrir su inspector. La tabla seleccionada y sus
+  relaciones se resaltan; al pasar el cursor, las tablas no relacionadas se
+  atenúan. Las aristas tienen color propio y se pueden seleccionar con un clic.
+  "Auto arrange" y "Arrange vertical" reordenan el diagrama; "Fit view" lo
+  encuadra y un doble clic en el fondo también ajusta la vista.
 - **Inspector**: edita la tabla, sus campos, la clave primaria, los flags y las
   claves foráneas. También muestra las relaciones derivadas y la zona de borrado.
+  Las tarjetas de campo se muestran colapsadas por defecto; expande solo las que
+  necesites.
 - **Insert field**: entre cada par de campos aparece una línea con
   "+ Insert field" para crear un campo en esa posición. Los timestamps de ciclo
   de vida se mantienen al final.
 - **Add relation**: crea la clave foránea o, para muchos-a-muchos, la tabla pivote.
-- **Show pivot tables**: oculta o muestra las tablas pivote en el canvas. Con las
-  pivote ocultas, el diagrama dibuja la relación muchos-a-muchos directa con
-  línea punteada. Las pivote siguen disponibles en la barra lateral para
-  editarlas.
+- **Show unrelated tables**: agrupa las tablas sin relaciones en una bandeja
+  "No relations" al pie del canvas y alterna su visibilidad. Las tablas pivote se
+  muestran siempre y no cuentan como aisladas.
 - **Theme**: alterna entre tema oscuro y claro. La preferencia se guarda en
   `localStorage`.
 - **Save**: escribe el archivo en disco y conserva el formato canónico. `⌘S` o
   `Ctrl+S` también guarda.
 - **Undo/redo**: `⌘Z` / `⇧⌘Z` (fuera de un input) o los botones de la barra.
-- **Export**: descarga el contexto de IA, el diagrama Mermaid o el JSON.
+- **Export**: descarga el contexto de IA, el diagrama Mermaid o el JSON, y permite
+  copiar el contexto al portapapeles.
 
 ![Editor de tablas y relaciones](art/editor.png)
 
@@ -352,9 +365,10 @@ php artisan dber:import --path=database/migrations
 
 ### Cómo funciona
 
-1. Lee `database/migrations/*.php` ordenados por nombre.
-2. Aplica en orden `Schema::create`, `Schema::table`, `Schema::drop` y
-   `Schema::rename`, incluyendo:
+1. Lee `database/migrations/*.php` ordenados por nombre y analiza solo el método
+   `up()` de cada migración.
+2. Aplica en orden `Schema::create`, `Schema::table`, `Schema::drop`,
+   `Schema::dropIfExists` y `Schema::rename`, incluyendo:
    - agregar, renombrar y eliminar columnas;
    - tipos, longitudes, precisión, valores enum, `nullable`, `unsigned`,
      `default` y `autoIncrement`;
@@ -367,8 +381,8 @@ php artisan dber:import --path=database/migrations
    - detecta tablas pivote (dos claves foráneas con clave primaria compuesta).
 4. Valida el esquema resultante con las mismas reglas del guardado.
 
-El endpoint `POST /dber/import` devuelve el documento generado, un resumen y las
-advertencias.
+El endpoint `POST /dber/import` devuelve el documento generado, un resumen, los
+issues de validación y las advertencias.
 
 ### Limitaciones
 
@@ -402,12 +416,16 @@ php artisan dber:generate --only-models
   - Si la tabla no tiene migración, crea `create_<tabla>_table`.
   - Si la tabla ya existe en las migraciones pero el diagrama tiene campos
     nuevos, crea una migración adicional `add_<campos>_to_<tabla>_table`.
+  - Solo agrega columnas que faltan. No renombra, modifica ni elimina columnas
+    existentes: esos cambios se hacen en la migración a mano.
   - Nunca sobrescribe migraciones existentes.
 - **Modelos**:
   - Si el modelo no existe, lo crea en `app/Models`.
   - Si ya existe, se fusiona: actualiza `$fillable` y `$casts`, y agrega
     `SoftDeletes`, `$table`, `$primaryKey` o `$timestamps` solo cuando faltan.
     Tu lógica personalizada se conserva.
+  - `$fillable` excluye la clave primaria y los timestamps de ciclo de vida; los
+    `$casts` se derivan de los tipos del esquema.
 - Las tablas pivote no generan modelo.
 
 ### Notas
@@ -524,8 +542,12 @@ php artisan dber:export json
 php artisan dber:export context --path=diagram-er/CONTEXT.md
 php artisan dber:import
 php artisan dber:import --dry-run
+php artisan dber:import --keep-extra
+php artisan dber:import --path=database/migrations
 php artisan dber:generate
 php artisan dber:generate --dry-run
+php artisan dber:generate --only-migrations
+php artisan dber:generate --only-models
 ```
 
 `dber:validate` devuelve código de salida distinto de cero si hay errores. Las
@@ -542,6 +564,9 @@ Dber es una herramienta de desarrollo. Antes de desplegar:
 - Si usas YAML, instala `symfony/yaml` en el entorno donde se ejecute el comando o
   la aplicación.
 - Asegura permisos de escritura para el archivo solo si el editor estará activo.
+- `dber:generate` escribe en el directorio de migraciones configurado y en
+  `app/Models`. Revísalo con `--dry-run` antes de ejecutarlo y no lo uses como
+  parte del despliegue.
 - Recuerda que las exportaciones leen el archivo en disco: guarda antes de
   exportar.
 - No necesitas compilar assets ni publicar JS/CSS; se sirven desde el paquete.
@@ -551,11 +576,12 @@ Dber es una herramienta de desarrollo. Antes de desplegar:
 
 ```text
 src/
-├── Console/           # install, validate, export
-├── Data/              # DTOs tipados: Diagram, Table, Field, Relation...
+├── Console/           # install, validate, export, import, generate
+├── Data/              # DTOs tipados: Diagram, Table, Field, Relation, CompiledDiagram...
 ├── Exceptions/        # archivo inválido, conflicto de hash
-├── Http/Controllers/  # visor, datos, assets
-├── Support/           # normalizador, validador, repositorio, importador, exporters
+├── Http/Controllers/  # visor, datos, assets, import, generate
+├── Support/           # compilador, normalizador, validador, repositorio,
+│                      # importador, generadores y exporters
 └── DberServiceProvider.php
 config/dber.php
 routes/web.php
@@ -572,8 +598,12 @@ Flujo del backend:
 2. `DiagramNormalizer` normaliza tipos, defaults y claves.
 3. `DiagramValidator` comprueba tipos, referencias, claves y pivotes.
 4. `Diagram::fromArray()` construye DTOs tipados.
-5. `RelationResolver` deriva las relaciones.
+5. `RelationResolver` deriva las relaciones y las tablas pivote.
 6. El controlador responde con el documento normalizado y los issues.
+
+`SchemaCompiler` coordina los pasos 2–5 y devuelve un `CompiledDiagram` que
+reutilizan el guardado, las exportaciones, la importación y la generación de
+código.
 
 El navegador aplica las mismas reglas de derivación en JavaScript para que el
 editor responda sin ida y vuelta al servidor. El servidor sigue siendo la
@@ -587,6 +617,12 @@ autoridad al guardar.
   controlador y añade una ruta o un formato al comando.
 - **Nueva validación**: añade la regla en `DiagramValidator` y, si es bloqueante,
   replica el mensaje en `resources/js/derive.js`.
+- **Importación desde migraciones**: `MigrationFileParser` interpreta el DSL,
+  `MigrationSchemaBuilder` construye las tablas y `SchemaMerger` combina el
+  resultado con el esquema actual. Documenta los métodos no soportados como
+  advertencias.
+- **Generación de código**: `CodeGenerator` planifica los archivos y delega en
+  `MigrationCodeGenerator` y `ModelCodeGenerator`.
 - **Layout o estilo**: los módulos de `resources/js` y `resources/css` se sirven
   directamente; no hay build que regenerar.
 
@@ -597,8 +633,11 @@ autoridad al guardar.
   ese caso.
 - Los índices compuestos se editan en el JSON; el inspector los muestra y
   conserva, pero no tiene un formulario dedicado.
-- Dber no introspecciona la base de datos ni genera migraciones. El archivo es la
-  fuente de verdad elegida por el proyecto; no pretende adivinar el esquema real.
+- Dber no introspecciona la base de datos. El archivo es la fuente de verdad
+  elegida por el proyecto; `dber:generate` escribe migraciones y modelos a partir
+  de él, pero no deduce el esquema real de la base de datos.
+- El generador de código solo agrega columnas nuevas. No renombra ni modifica
+  columnas existentes; esos cambios se hacen en la migración a mano.
 - El editor visual no implementa autenticación por sí mismo.
 - YAML requiere `symfony/yaml`; JSON no requiere ninguna dependencia extra.
 
