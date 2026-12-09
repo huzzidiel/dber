@@ -399,6 +399,14 @@ php artisan dber:generate --only-models
 `dber:validate` exits with a non-zero code when there are errors. Warnings do
 not block saving, but they usually indicate a design mistake.
 
+## Support
+
+If Dber saves you time, you can support its development:
+
+[![Buy Me a Coffee QR code](bmc_qr.png)](https://buymeacoffee.com/huzzidieldd)
+
+[buymeacoffee.com/huzzidieldd](https://buymeacoffee.com/huzzidieldd)
+
 ## License
 
 MIT. See [LICENSE.md](LICENSE.md).
