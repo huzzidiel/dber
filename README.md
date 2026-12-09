@@ -1,70 +1,58 @@
 # Dber
 
-Diagramas entidad-relación editables, versionables y legibles por agentes de IA para Laravel.
+Editable, versionable, AI-readable entity-relationship diagrams for Laravel.
 
-Dber convierte un archivo JSON (o YAML) en la única fuente de verdad del esquema.
-El archivo se puede editar con el inspector visual, a mano o por un agente, y el
-navegador muestra el diagrama actualizado en vivo. Las relaciones, la cardinalidad,
-las claves primarias y las tablas pivote se derivan del propio esquema: no hay una
-segunda lista de relaciones que se pueda desincronizar.
+Dber turns a JSON (or YAML) file into the single source of truth for your
+database schema. You can edit it with the visual inspector, by hand, or through
+an AI agent, and the browser previews the diagram live. Primary keys, foreign
+keys, cardinality, and pivot tables are derived from the schema itself, so there
+is no second relation list to keep in sync.
 
-![Vista del diagrama](art/preview.png)
+![Dber diagram viewer](art/preview.png)
 
-## Qué incluye
+## Features
 
-- **Un archivo de esquema versionable** en `diagram-er/base.json`, pensado para
-  vivir en el repositorio del proyecto.
-- **Preview en tiempo real** en `/dber`; si el archivo cambia desde el editor, un
-  comando o un agente, el diagrama se recarga solo.
-- **Editor visual** para crear tablas, campos, claves foráneas y tablas pivote.
-  Guarda con `⌘S` y maneja conflictos si el archivo cambió en disco.
-- **Tema oscuro y claro** con un botón en la barra superior; la preferencia se
-  guarda en el navegador.
-- **Inserción de campos entre filas existentes**, no solo al final.
-- **Timestamps de ciclo de vida al final** (`created_at`, `updated_at`,
-  `deleted_at`), y `deleted_at` incluido en las tablas nuevas.
-- **Selección contextual**: un clic en una tabla abre el inspector lateral y
-  resalta sus tablas y relaciones; al pasar el cursor, las tablas no relacionadas
-  se atenúan.
-- **Relaciones gráficas** con cardinalidad: uno a muchos, uno a uno y muchos a
-  muchos, incluyendo tablas pivote y auto-referencias. Cada relación tiene color
-  propio, etiqueta con el campo foráneo o la tabla pivote, enrutado ortogonal por
-  carriles y selección con un clic.
-- **Tablas sin relaciones** agrupadas en una bandeja "No relations" al pie del
-  canvas, con sus campos completos y un toggle para mostrarlas u ocultarlas.
-- **Campos con tipo, longitud, precisión, valores enum, default, nullabilidad,
-  unique, unsigned y auto-incremento**.
-- **Contexto global para IA** generado desde el esquema, más `AGENTS.md` y un
-  JSON Schema para que el agente sepa leer y actualizar el archivo.
-- **Validación** con `php artisan dber:validate` y desde el endpoint de guardado.
-- **Importar desde migraciones** con el botón “Import migrations” o
-  `php artisan dber:import`, incluyendo alteraciones posteriores de tablas.
-- **Generar migraciones y modelos** desde el diagrama con “Generate code” o
-  `php artisan dber:generate`: crea las migraciones faltantes y actualiza los
-  modelos Eloquent sin sobrescribir tu lógica.
-- **Exportación** a Markdown para IA, Mermaid y JSON canónico.
-- **Cero dependencias de frontend**: SVG, CSS y JavaScript propios, sin npm, sin
-  CDN y sin build step.
+- A versionable schema file at `diagram-er/base.json`, designed to live in your
+  project repository.
+- Live preview at `/dber`; the diagram reloads when the file changes from the
+  editor, a command, or an agent.
+- Visual editor for tables, fields, foreign keys, and pivot tables, with
+  conflict detection and `⌘S` / `Ctrl+S` saving.
+- Contextual graph interactions: selecting a table highlights its relationships,
+  hovering dims unrelated tables, and relationships have distinct colors,
+  labels, and orthogonal routing.
+- Unrelated tables grouped in a "No relations" tray that can be shown or hidden.
+- Dark and light themes.
+- Field types with length, precision, enum values, default, nullable, unique,
+  unsigned, and auto-increment support.
+- Lifecycle timestamps (`created_at`, `updated_at`, `deleted_at`) kept at the
+  end of the field list; new tables include all three.
+- Import from existing migrations with "Import migrations" or
+  `php artisan dber:import`.
+- Generate migrations and Eloquent models from the diagram with "Generate code"
+  or `php artisan dber:generate`.
+- Export the AI context, a Mermaid diagram, or canonical JSON.
+- A global AI editing guide (`diagram-er/AGENTS.md`) and a JSON Schema
+  (`diagram-er/schema.json`).
+- No frontend dependencies: no npm, CDN, or build step.
 
-## Requisitos
+## Requirements
 
-- PHP 8.2+ (Laravel 13 requiere PHP 8.3+)
-- Laravel 10, 11, 12 o 13
-- JSON (incluido en PHP)
-- YAML opcional: `symfony/yaml` 6.4–8.x
+- PHP 8.2+ (Laravel 13 requires PHP 8.3+)
+- Laravel 10, 11, 12, or 13
+- JSON (bundled with PHP)
+- Optional YAML: `symfony/yaml` 6.4–8.x
 
-El paquete está pensado para instalarse como dependencia de desarrollo. Las
-constraints son amplias a propósito: el código usa APIs estables de Laravel y no
-depende de una versión concreta del framework.
+Dber is intended to be installed as a development dependency.
 
-## Instalación
+## Installation
 
 ```bash
 composer require huzzidiel/dber --dev
 php artisan dber:install
 ```
 
-El comando publica:
+The installer publishes:
 
 ```text
 config/dber.php
@@ -73,62 +61,41 @@ diagram-er/schema.json
 diagram-er/AGENTS.md
 ```
 
-Después levanta la aplicación y visita:
+Start your application and open:
 
 ```text
 http://localhost:8000/dber
 ```
 
-Para desarrollo local del paquete, antes de publicarlo, puedes usar un repositorio
-de tipo `path`:
+The route prefix and domain are configurable.
 
-```json
-{
-    "repositories": [
-        {
-            "type": "path",
-            "url": "../dber"
-        }
-    ]
-}
-```
+## Configuration
 
-Y luego:
-
-```bash
-composer require huzzidiel/dber:@dev --dev
-```
-
-## Configuración
-
-El archivo `config/dber.php` se publica con:
+Publish or update the configuration file:
 
 ```bash
 php artisan vendor:publish --tag=dber-config
 ```
 
-Variables principales:
-
-| Variable | Default | Descripción |
+| Variable | Default | Purpose |
 | --- | --- | --- |
-| `DBER_ENABLED` | `true` en `local` | Registra las rutas del visor. |
-| `DBER_PATH` | `diagram-er/base.json` | Archivo fuente del esquema. |
-| `DBER_EDITOR` | `true` | Permite guardar desde el navegador. |
-| `DBER_ROUTE_PREFIX` | `dber` | Prefijo de las rutas. |
-| `DBER_ROUTE_DOMAIN` | `null` | Dominio opcional. |
-| `DBER_POLL_INTERVAL` | `1500` | Milisegundos entre comprobaciones del archivo. |
-| `DBER_MAX_SIZE` | `2097152` | Tamaño máximo del archivo en bytes. |
-| `DBER_MIGRATIONS_PATH` | `database/migrations` | Directorio que escanea `dber:import`. |
+| `DBER_ENABLED` | `true` in `local` | Registers the viewer routes. |
+| `DBER_PATH` | `diagram-er/base.json` | Schema source file. |
+| `DBER_EDITOR` | `true` | Allows saving from the browser. |
+| `DBER_ROUTE_PREFIX` | `dber` | Route prefix. |
+| `DBER_ROUTE_DOMAIN` | `null` | Optional route domain. |
+| `DBER_POLL_INTERVAL` | `1500` | Milliseconds between file checks. |
+| `DBER_MAX_SIZE` | `2097152` | Maximum schema file size in bytes. |
+| `DBER_MIGRATIONS_PATH` | `database/migrations` | Directory scanned by `dber:import`. |
 
-El middleware de las rutas se configura en `dber.route.middleware` y por defecto
-es `web`. El prefijo y el dominio también se pueden cambiar desde el archivo de
-configuración.
+Routes use the `web` middleware by default. You can change it in
+`dber.route.middleware`.
 
-### Seguridad
+### Security
 
-Las rutas se registran solo en `local` por defecto. El endpoint de guardado escribe
-en el sistema de archivos y no incluye autenticación propia. Si habilitas Dber
-fuera de desarrollo, protégelo con middleware de autenticación/autorización:
+The viewer is enabled only in the `local` environment by default. The save
+endpoint writes to the filesystem and does not include its own authentication.
+If you enable Dber outside local, protect the route middleware:
 
 ```php
 'middleware' => [
@@ -137,15 +104,17 @@ fuera de desarrollo, protégelo con middleware de autenticación/autorización:
 ],
 ```
 
-También puedes desactivar el editor y dejar solo la vista:
+You can also leave the viewer read-only:
 
 ```dotenv
 DBER_EDITOR=false
 ```
 
-## El archivo de esquema
+Keep `DBER_ENABLED=false` in production unless you have protected the routes.
 
-`diagram-er/base.json` es la fuente de verdad. Un ejemplo mínimo:
+## The schema file
+
+`diagram-er/base.json` is the source of truth. A minimal example:
 
 ```json
 {
@@ -199,162 +168,126 @@ DBER_EDITOR=false
 }
 ```
 
-### Reglas globales
+### Global rules
 
-1. `tables` es un objeto indexado por el nombre físico de la tabla.
-2. `fields` es un objeto indexado por el nombre físico de la columna.
-3. `primary_key` es siempre un arreglo, incluso para claves compuestas.
-4. Una clave foránea se declara **una sola vez**, en el campo que la contiene,
-   dentro de `references`. La relación inversa se deriva automáticamente.
-5. Una relación uno a uno es una clave foránea con `unique: true`.
-6. Una relación muchos a muchos usa una tabla pivote con `"pivot": true`, al
-   menos dos claves foráneas y, normalmente, una clave primaria compuesta con
-   ambas claves.
-7. `created_at`, `updated_at` y `deleted_at` son campos explícitos. No hay
-   convenciones ocultas. Los tres se mantienen al final del listado de campos.
-8. Las tablas nuevas creadas desde el visor incluyen `created_at`, `updated_at`
-   y `deleted_at`. Las tablas de Spatie del ejemplo respetan sus migraciones
-   originales (solo `created_at` y `updated_at`).
-9. `description` es opcional y exclusivamente para humanos. No se usa para
-   instrucciones de IA ni se genera automáticamente.
-10. Los nombres de tablas y columnas usan `snake_case`.
-11. Los índices compuestos se declaran en `indexes`; el editor visual los muestra
-    y el JSON los conserva.
+1. `tables` is an object keyed by the physical table name.
+2. `fields` is an object keyed by the physical column name.
+3. `primary_key` is always an array, including for composite keys.
+4. A foreign key is declared once, on the referencing field, inside
+   `references`. The inverse relationship is derived automatically.
+5. A one-to-one relationship is a foreign key with `unique: true`.
+6. A many-to-many relationship uses a pivot table with `"pivot": true`, at least
+   two foreign keys, and normally a composite primary key.
+7. `created_at`, `updated_at`, and `deleted_at` are explicit fields. There are
+   no hidden conventions. Lifecycle timestamps stay at the end of the field list.
+8. New tables created in the viewer include `created_at`, `updated_at`, and
+   `deleted_at`.
+9. `description` is optional and intended for humans only.
+10. Table and column names use `snake_case`.
+11. Composite indexes are declared under `indexes`.
 
-### Relaciones derivadas
+### Derived relationships
 
-Dber no guarda una lista paralela de relaciones. Las calcula así:
+- `orders.user_id.references` pointing to `users.id` derives a one-to-many
+  relationship from `users` to `orders`.
+- If the foreign key is also `unique`, the relationship is one-to-one.
+- A table with `"pivot": true` and two foreign keys derives a many-to-many
+  relationship between the referenced tables.
+- A reference from a table to itself draws a self-relationship.
 
-- `orders.user_id.references` apunta a `users.id` → `users` uno-a-muchos `orders`.
-- Si el campo foráneo también es `unique` → uno-a-uno.
-- Una tabla con `"pivot": true` y dos claves foráneas → muchos-a-muchos entre
-  las dos tablas referenciadas, con la tabla pivote como puente.
-- Una referencia de una tabla a sí misma dibuja una auto-relación.
+Pivot tables are visible on the canvas by default. The "Show unrelated tables"
+toggle only groups tables that do not participate in any relationship.
 
-Una tabla pivote puede tener columnas extra si el esquema las declara, pero la
-relación directa muchos-a-muchos solo se deriva cuando hay exactamente dos claves
-foráneas. Las tablas pivote se muestran en el canvas por defecto, con sus columnas
-y claves foráneas. El toggle "Show unrelated tables" solo agrupa las tablas que no
-participan en ninguna relación.
+Polymorphic relationships (`morphTo`, `morphMany`) are not represented with real
+foreign keys; keep `model_type` and `model_id` without a foreign key on
+`model_id`.
 
-### Ejemplo incluido: Spatie Permission
+### Field types
 
-El instalador crea un esquema con:
+`bigint`, `integer`, `mediumint`, `smallint`, `tinyint`, `string`, `char`,
+`text`, `mediumtext`, `longtext`, `boolean`, `decimal`, `float`, `double`,
+`date`, `datetime`, `timestamp`, `time`, `year`, `json`, `uuid`, `ulid`,
+`binary`, `enum`, `set`.
 
-- `users` (incluye `deleted_at` para soft deletes).
-- `roles` y `permissions`, con `guard_name` y el índice único
-  `name + guard_name`.
-- `model_has_roles` y `model_has_permissions`, que son polimórficas: conservan
-  `model_type` y `model_id`, pero `model_id` no se declara como FK porque puede
-  apuntar a cualquier modelo.
-- `role_has_permissions`, la tabla pivote muchos-a-muchos entre roles y permisos.
-
-Las tablas de Spatie respetan sus migraciones originales: no incluyen
-`deleted_at`. Las tablas nuevas creadas desde el visor sí lo incluyen por defecto.
-
-### Tipos de campo
-
-`bigint`, `integer`, `mediumint`, `smallint`, `tinyint`, `string`, `char`, `text`,
-`mediumtext`, `longtext`, `boolean`, `decimal`, `float`, `double`, `date`,
-`datetime`, `timestamp`, `time`, `year`, `json`, `uuid`, `ulid`, `binary`,
-`enum`, `set`.
-
-Propiedades por campo:
-
-| Propiedad | Uso |
+| Property | Purpose |
 | --- | --- |
-| `type` | Obligatorio. |
+| `type` | Required canonical type. |
 | `length` | `string`, `char`, `binary`. |
 | `precision`, `scale` | `decimal`, `float`, `double`. |
-| `nullable` | El campo acepta `NULL`. |
-| `unique` | Restricción única. |
-| `unsigned` | Tipos numéricos. |
-| `auto_increment` | Enteros, normalmente la clave primaria. |
-| `default` | Valor escalar. Omite la propiedad si no hay default. |
-| `values` | Valores permitidos de `enum` y `set`. |
-| `references` | `table`, `field`, `on_delete`, `on_update`. |
+| `nullable` | The column accepts `NULL`. |
+| `unique` | Unique constraint. |
+| `unsigned` | Unsigned numeric column. |
+| `auto_increment` | Auto-increment integer, normally the primary key. |
+| `default` | Scalar default. Omit the key when there is no default. |
+| `values` | Allowed values for `enum` and `set`. |
+| `references` | Target `table`, `field`, optional `on_delete` and `on_update`. |
 
-Acciones referenciales: `cascade`, `restrict`, `set_null`, `no_action`,
+Referential actions: `cascade`, `restrict`, `set_null`, `no_action`,
 `set_default`.
 
-### JSON Schema y YAML
+`diagram-er/schema.json` describes the format and enables autocomplete and
+validation in editors such as VS Code. The schema file references it through
+`"$schema"`.
 
-`diagram-er/schema.json` describe el formato y permite autocompletado/validación
-en editores como VS Code. El archivo fuente lo referencia con `"$schema"`.
+### YAML support
 
-JSON funciona sin instalar nada. Para usar YAML:
+JSON works without extra dependencies. To use YAML:
 
 ```bash
 composer require symfony/yaml --dev
 ```
 
-Configura `DBER_PATH=diagram-er/base.yml` y ejecuta `php artisan dber:install`.
-El instalador convierte el ejemplo a YAML. También puedes renombrar el archivo y
-editarlo a mano; Dber acepta `.json`, `.yaml` y `.yml`.
+Set `DBER_PATH=diagram-er/base.yml`, run `php artisan dber:install`, and Dber
+will convert the example to YAML. The configured file can use `.json`, `.yaml`,
+or `.yml`.
 
-## Visor y editor
+## Usage
 
-La ruta principal es `/dber` (configurable).
+### Viewer and editor
 
-- **Sidebar**: busca por tabla, campo, tipo o tabla referenciada.
-- **Canvas**: arrastra tablas, hace zoom con la rueda, panea con el fondo y hace
-  clic en una tabla para abrir su inspector. La tabla seleccionada y sus
-  relaciones se resaltan; al pasar el cursor, las tablas no relacionadas se
-  atenúan. Las aristas tienen color propio y se pueden seleccionar con un clic.
-  "Auto arrange" y "Arrange vertical" reordenan el diagrama; "Fit view" lo
-  encuadra y un doble clic en el fondo también ajusta la vista.
-- **Inspector**: edita la tabla, sus campos, la clave primaria, los flags y las
-  claves foráneas. También muestra las relaciones derivadas y la zona de borrado.
-  Las tarjetas de campo se muestran colapsadas por defecto; expande solo las que
-  necesites.
-- **Insert field**: entre cada par de campos aparece una línea con
-  "+ Insert field" para crear un campo en esa posición. Los timestamps de ciclo
-  de vida se mantienen al final.
-- **Add relation**: crea la clave foránea o, para muchos-a-muchos, la tabla pivote.
-- **Show unrelated tables**: agrupa las tablas sin relaciones en una bandeja
-  "No relations" al pie del canvas y alterna su visibilidad. Las tablas pivote se
-  muestran siempre y no cuentan como aisladas.
-- **Theme**: alterna entre tema oscuro y claro. La preferencia se guarda en
+Open `/dber` (or your configured route).
+
+- **Sidebar**: search by table, field, type, or referenced table.
+- **Canvas**: drag tables, zoom with the wheel, pan with the background, and
+  click a table to open its inspector. The selected table and its relationships
+  are highlighted; hovering dims unrelated tables. Relationships have distinct
+  colors and labels and can be selected with a click. "Auto arrange" and
+  "Arrange vertical" reorder the diagram; "Fit view" frames it.
+- **Inspector**: edit the table, fields, primary key, flags, and foreign keys.
+  It also shows derived relationships and the delete area. Field cards are
+  collapsed by default.
+- **Insert field**: use "+ Insert field" between fields to insert at that
+  position. Lifecycle timestamps stay at the end.
+- **Add relation**: create a foreign key or, for many-to-many, a pivot table.
+- **Show unrelated tables**: group tables without relationships in a
+  "No relations" tray at the bottom of the canvas, or hide the tray.
+- **Theme**: switch between dark and light themes. The preference is stored in
   `localStorage`.
-- **Save**: escribe el archivo en disco y conserva el formato canónico. `⌘S` o
-  `Ctrl+S` también guarda.
-- **Undo/redo**: `⌘Z` / `⇧⌘Z` (fuera de un input) o los botones de la barra.
-- **Export**: descarga el contexto de IA, el diagrama Mermaid o el JSON, y permite
-  copiar el contexto al portapapeles.
+- **Save**: write the file to disk while preserving the canonical format. `⌘S`
+  or `Ctrl+S` also saves.
+- **Undo/redo**: `⌘Z` / `⇧⌘Z` outside an input, or the toolbar buttons.
+- **Export**: download the AI context, the Mermaid diagram, or the JSON, or copy
+  the AI context to the clipboard.
 
-![Editor de tablas y relaciones](art/editor.png)
+![Table and relationship editor](art/editor.png)
 
-![Tema claro](art/light.png)
+![Light theme](art/light.png)
 
-Las posiciones de las tablas se guardan en `localStorage` del navegador. No se
-escriben dentro del archivo de esquema, para que el JSON siga siendo portable y
-versionable.
+Table positions are stored in the browser's `localStorage`. They are not written
+into the schema file, so the JSON remains portable and versionable.
 
-### Guardado y conflictos
+Each load includes a hash of the file. If the file changed on disk before
+saving, the server responds with `409` and the browser offers **Reload from
+disk** or **Overwrite file**. Invalid schemas are never written: validation
+failures return `422` with the issues and keep the original file.
 
-Cada carga incluye un hash del archivo. Antes de guardar se envía ese hash:
+### Import from migrations
 
-- Si el archivo no cambió, se escribe de forma atómica.
-- Si cambió desde la carga, el servidor responde `409` y el navegador ofrece
-  **Reload from disk** o **Overwrite file**.
-- Si hay cambios locales sin guardar, el polling del archivo no los pisa: muestra
-  el aviso de conflicto.
-- El guardado nunca escribe un archivo inválido: si la validación falla, responde
-  `422` con los errores y conserva el original.
+Dber can build the diagram from your existing migrations without running them or
+touching the database.
 
-## Importar desde migraciones
-
-Dber puede construir el diagrama a partir de las migraciones existentes sin
-ejecutarlas ni tocar la base de datos.
-
-### Botón
-
-En la barra superior del visor, pulsa **Import migrations**. Se abre un modal con
-un resumen y la opción **Keep columns not found in migrations**. Al confirmar, el
-documento se carga en el editor (sin guardar); revisa el resultado y pulsa
-**Save**.
-
-### Comando
+In the viewer toolbar, click **Import migrations**. Review the generated schema
+in the editor and click **Save**. From the command line:
 
 ```bash
 php artisan dber:import
@@ -363,45 +296,25 @@ php artisan dber:import --keep-extra
 php artisan dber:import --path=database/migrations
 ```
 
-### Cómo funciona
+The importer:
 
-1. Lee `database/migrations/*.php` ordenados por nombre y analiza solo el método
-   `up()` de cada migración.
-2. Aplica en orden `Schema::create`, `Schema::table`, `Schema::drop`,
-   `Schema::dropIfExists` y `Schema::rename`, incluyendo:
-   - agregar, renombrar y eliminar columnas;
-   - tipos, longitudes, precisión, valores enum, `nullable`, `unsigned`,
-     `default` y `autoIncrement`;
-   - claves primarias, únicas e índices;
-   - claves foráneas (`foreignId()->constrained()`, `foreign()->references()->on()`);
-   - `timestamps`, `nullableTimestamps`, `softDeletes`, `rememberToken` y `morphs`.
-3. Fusiona el resultado con el `base.json` actual:
-   - conserva `model`, `description`, `name` y `database`;
-   - elimina las columnas que las migraciones ya no declaran (salvo `--keep-extra`);
-   - detecta tablas pivote (dos claves foráneas con clave primaria compuesta).
-4. Valida el esquema resultante con las mismas reglas del guardado.
+1. Reads `database/migrations/*.php` in filename order and analyzes only the
+   `up()` method.
+2. Applies `Schema::create`, `Schema::table`, `Schema::drop`,
+   `Schema::dropIfExists`, and `Schema::rename`, including columns, indexes,
+   foreign keys, `timestamps`, `softDeletes`, `rememberToken`, and `morphs`.
+3. Merges the result with the current schema, preserving `model`,
+   `description`, `name`, and `database`. Columns no longer present in the
+   migrations are removed unless `--keep-extra` is used.
+4. Validates the resulting schema with the same rules used when saving.
 
-El endpoint `POST /dber/import` devuelve el documento generado, un resumen, los
-issues de validación y las advertencias.
+The parser is static: dynamic constructs, composite foreign keys, and some named
+indexes are reported as warnings and skipped. It does not execute SQL.
 
-### Limitaciones
+### Generate migrations and models
 
-- Es un parser estático: las construcciones dinámicas (variables, bucles,
-  condicionales) se marcan como advertencia y se omiten.
-- Las claves foráneas compuestas y algunos índices con nombre no se mapean; se
-  informan como advertencias.
-- No ejecuta SQL; interpreta el DSL estándar de Laravel.
-
-## Generar migraciones y modelos
-
-A partir del diagrama, Dber puede escribir el código Laravel correspondiente.
-
-### Botón
-
-En la barra superior, pulsa **Generate code**. Se muestra un resumen de lo que se
-escribirá y, al confirmar, se crean o actualizan los archivos.
-
-### Comando
+In the toolbar, click **Generate code**. Review the summary and confirm to create
+or update the files. From the command line:
 
 ```bash
 php artisan dber:generate
@@ -410,127 +323,60 @@ php artisan dber:generate --only-migrations
 php artisan dber:generate --only-models
 ```
 
-### Cómo funciona
+Migrations:
 
-- **Migraciones**:
-  - Si la tabla no tiene migración, crea `create_<tabla>_table`.
-  - Si la tabla ya existe en las migraciones pero el diagrama tiene campos
-    nuevos, crea una migración adicional `add_<campos>_to_<tabla>_table`.
-  - Solo agrega columnas que faltan. No renombra, modifica ni elimina columnas
-    existentes: esos cambios se hacen en la migración a mano.
-  - Nunca sobrescribe migraciones existentes.
-- **Modelos**:
-  - Si el modelo no existe, lo crea en `app/Models`.
-  - Si ya existe, se fusiona: actualiza `$fillable` y `$casts`, y agrega
-    `SoftDeletes`, `$table`, `$primaryKey` o `$timestamps` solo cuando faltan.
-    Tu lógica personalizada se conserva.
-  - `$fillable` excluye la clave primaria y los timestamps de ciclo de vida; los
-    `$casts` se derivan de los tipos del esquema.
-- Las tablas pivote no generan modelo.
+- If a table has no migration, creates `create_<table>_table`.
+- If the table already exists but the diagram has new fields, creates an
+  additional `add_<fields>_to_<table>_table` migration.
+- Only adds missing columns. It does not rename, modify, or drop existing
+  columns; make those changes in the migration manually.
+- Never overwrites existing migrations.
 
-### Notas
+Models:
 
-- El generador usa los tipos canónicos del esquema y los traduce a los métodos
-  de `Blueprint` (`bigIncrements`, `string`, `enum`, `decimal`, `foreignId`,
-  `timestamps`, `softDeletes`, etc.).
-- Los `created_at`, `updated_at` y `deleted_at` se generan como `timestamps()` y
-  `softDeletes()`.
-- El endpoint `POST /dber/generate` admite `{ "write": true }` para escribir, o
-  `{ "write": false }` para obtener solo el plan.
+- Creates missing models in `app/Models`.
+- Merges existing models by updating `$fillable` and `$casts`, and adding
+  `SoftDeletes`, `$table`, `$primaryKey`, or `$timestamps` only when missing.
+- `$fillable` excludes the primary key and lifecycle timestamps; `$casts` are
+  derived from the schema types.
+- Custom model logic is preserved.
+- Pivot tables do not generate models.
 
-## Uso con agentes de IA
+Review the plan with `--dry-run` before writing files.
 
-El paquete está diseñado para que un agente entienda el esquema sin documentación
-tabla por tabla dentro del JSON.
+### AI agents
 
-### `diagram-er/AGENTS.md`
-
-El instalador publica una guía global con:
-
-- propósito del archivo y reglas de edición;
-- cómo declarar claves primarias, foráneas y pivotes;
-- tipos y propiedades;
-- ejemplos de cada operación;
-- qué hacer cuando una relación no se puede representar (por ejemplo, polimórfica).
-
-Indica a tu agente que lea ese archivo antes de tocar el esquema. Por ejemplo:
+`diagram-er/AGENTS.md` explains how an agent should read and update the schema.
+Point your agent to that file before it touches `base.json`:
 
 ```text
-Lee diagram-er/AGENTS.md y diagram-er/base.json.
-Agrega una tabla subscriptions con relación a users, un plan enum y timestamps.
-Después ejecuta php artisan dber:validate.
+Read diagram-er/AGENTS.md and diagram-er/base.json.
+Add a subscriptions table related to users, with an enum plan and timestamps.
+Then run php artisan dber:validate.
 ```
 
-### Contexto generado
+`diagram-er/schema.json` is the format contract for editors and agents.
+
+Generate the AI context with:
 
 ```bash
 php artisan dber:export context
 php artisan dber:export context --path=diagram-er/CONTEXT.md
 ```
 
-El Markdown resultante contiene estadísticas, tablas, campos, tipos, defaults,
-referencias, relaciones derivadas y la guía global de lectura. No se guarda dentro
-del JSON ni se mantiene a mano: siempre se genera desde el archivo.
+The Markdown includes statistics, tables, fields, types, defaults, references,
+and derived relationships. It is always generated from the schema and is not
+stored inside the JSON. It is also available at `GET /dber/context.md`.
 
-También está disponible en `GET /dber/context.md`.
+Recommended workflow:
 
-### Flujo recomendado
+1. Read `diagram-er/AGENTS.md` and `diagram-er/base.json`.
+2. Modify only the configured schema file.
+3. Run `php artisan dber:validate`.
+4. Fix any validation errors.
+5. Open `/dber` to see the result live.
 
-1. El agente lee `diagram-er/AGENTS.md` y `diagram-er/base.json`.
-2. Modifica solo `base.json` (o el archivo configurado).
-3. Ejecuta `php artisan dber:validate`.
-4. Si hay errores, corrige el JSON.
-5. El humano abre `/dber` y ve el resultado en vivo.
-
-El archivo `schema.json` sirve como contrato de formato para el editor y para el
-agente. Los comentarios y descripciones por tabla no son necesarios para que el
-agente entienda la estructura; las relaciones y claves están en el propio esquema.
-
-## Endpoints
-
-Todas las rutas usan el prefijo configurado (`dber` por defecto).
-
-| Método | Ruta | Uso |
-| --- | --- | --- |
-| `GET` | `/dber` | Visor/editor. |
-| `GET` | `/dber/data` | Documento normalizado, relaciones, issues, hash y estadísticas. |
-| `PUT` | `/dber/data` | Guarda `{ document, hash, force? }`. |
-| `POST` | `/dber/import` | Genera el documento desde las migraciones. |
-| `POST` | `/dber/generate` | Genera migraciones y modelos desde el diagrama. |
-| `GET` | `/dber/context.md` | Contexto Markdown para IA. |
-| `GET` | `/dber/diagram.mmd` | Diagrama Mermaid. |
-| `GET` | `/dber/schema.json` | JSON Schema publicado o el del paquete. |
-| `GET` | `/dber/assets/{path}` | JS/CSS/favicon del paquete. |
-
-Respuesta de éxito:
-
-```json
-{
-    "status": "success",
-    "message": "Schema loaded.",
-    "data": {}
-}
-```
-
-Respuesta de error:
-
-```json
-{
-    "status": "error",
-    "message": "The schema is invalid.",
-    "errors": [
-        {
-            "severity": "error",
-            "path": "tables.orders.fields.user_id.references.table",
-            "message": "Referenced table \"users\" does not exist."
-        }
-    ]
-}
-```
-
-El cliente envía el token CSRF en `X-CSRF-TOKEN` cuando las rutas usan `web`.
-
-## Comandos
+## Commands
 
 ```bash
 php artisan dber:install
@@ -550,117 +396,9 @@ php artisan dber:generate --only-migrations
 php artisan dber:generate --only-models
 ```
 
-`dber:validate` devuelve código de salida distinto de cero si hay errores. Las
-advertencias no bloquean el guardado, pero suelen indicar un error de diseño.
+`dber:validate` exits with a non-zero code when there are errors. Warnings do
+not block saving, but they usually indicate a design mistake.
 
-## Producción
+## License
 
-Dber es una herramienta de desarrollo. Antes de desplegar:
-
-- Mantén `DBER_ENABLED=false` en producción, o protege `dber.route.middleware`
-  con autenticación y autorización.
-- Verifica que `diagram-er/base.json` esté versionado y que `dber:validate` pase
-  en CI.
-- Si usas YAML, instala `symfony/yaml` en el entorno donde se ejecute el comando o
-  la aplicación.
-- Asegura permisos de escritura para el archivo solo si el editor estará activo.
-- `dber:generate` escribe en el directorio de migraciones configurado y en
-  `app/Models`. Revísalo con `--dry-run` antes de ejecutarlo y no lo uses como
-  parte del despliegue.
-- Recuerda que las exportaciones leen el archivo en disco: guarda antes de
-  exportar.
-- No necesitas compilar assets ni publicar JS/CSS; se sirven desde el paquete.
-- Si cacheas configuración, limpia la caché después de cambiar variables `DBER_*`.
-
-## Arquitectura
-
-```text
-src/
-├── Console/           # install, validate, export, import, generate
-├── Data/              # DTOs tipados: Diagram, Table, Field, Relation, CompiledDiagram...
-├── Exceptions/        # archivo inválido, conflicto de hash
-├── Http/Controllers/  # visor, datos, assets, import, generate
-├── Support/           # compilador, normalizador, validador, repositorio,
-│                      # importador, generadores y exporters
-└── DberServiceProvider.php
-config/dber.php
-routes/web.php
-resources/
-├── css/dber.css
-├── js/                # módulos ES sin build
-├── stubs/             # base.json, schema.json, AGENTS.md, favicon
-└── views/diagram.blade.php
-```
-
-Flujo del backend:
-
-1. `DiagramRepository` lee el archivo y valida el tamaño.
-2. `DiagramNormalizer` normaliza tipos, defaults y claves.
-3. `DiagramValidator` comprueba tipos, referencias, claves y pivotes.
-4. `Diagram::fromArray()` construye DTOs tipados.
-5. `RelationResolver` deriva las relaciones y las tablas pivote.
-6. El controlador responde con el documento normalizado y los issues.
-
-`SchemaCompiler` coordina los pasos 2–5 y devuelve un `CompiledDiagram` que
-reutilizan el guardado, las exportaciones, la importación y la generación de
-código.
-
-El navegador aplica las mismas reglas de derivación en JavaScript para que el
-editor responda sin ida y vuelta al servidor. El servidor sigue siendo la
-autoridad al guardar.
-
-### Extender el paquete
-
-- **Nuevo tipo de campo**: agrega el tipo en `TypeRegistry`, en `TYPES` de
-  `resources/js/derive.js` y en `resources/stubs/schema.json`.
-- **Nuevo exportador**: crea una clase en `src/Support`, inyéctala en el
-  controlador y añade una ruta o un formato al comando.
-- **Nueva validación**: añade la regla en `DiagramValidator` y, si es bloqueante,
-  replica el mensaje en `resources/js/derive.js`.
-- **Importación desde migraciones**: `MigrationFileParser` interpreta el DSL,
-  `MigrationSchemaBuilder` construye las tablas y `SchemaMerger` combina el
-  resultado con el esquema actual. Documenta los métodos no soportados como
-  advertencias.
-- **Generación de código**: `CodeGenerator` planifica los archivos y delega en
-  `MigrationCodeGenerator` y `ModelCodeGenerator`.
-- **Layout o estilo**: los módulos de `resources/js` y `resources/css` se sirven
-  directamente; no hay build que regenerar.
-
-## Limitaciones conocidas
-
-- Las relaciones polimórficas (`morphTo`, `morphMany`) no se representan todavía
-  con claves foráneas reales. La guía para agentes indica consultar al humano en
-  ese caso.
-- Los índices compuestos se editan en el JSON; el inspector los muestra y
-  conserva, pero no tiene un formulario dedicado.
-- Dber no introspecciona la base de datos. El archivo es la fuente de verdad
-  elegida por el proyecto; `dber:generate` escribe migraciones y modelos a partir
-  de él, pero no deduce el esquema real de la base de datos.
-- El generador de código solo agrega columnas nuevas. No renombra ni modifica
-  columnas existentes; esos cambios se hacen en la migración a mano.
-- El editor visual no implementa autenticación por sí mismo.
-- YAML requiere `symfony/yaml`; JSON no requiere ninguna dependencia extra.
-
-## Testing
-
-```bash
-composer test
-```
-
-Las pruebas cubren:
-- lectura y normalización del esquema;
-- relaciones uno-a-uno, uno-a-muchos, muchos-a-muchos y auto-referencias;
-- validación de tipos, claves y referencias;
-- guardado, conflictos de hash y `force`;
-- endpoints del visor, contexto, Mermaid, assets y JSON Schema;
-- comandos de instalación, validación y exportación;
-- importación desde migraciones (create, alter, rename, drop, FKs y pivotes);
-- generación de migraciones y modelos desde el diagrama.
-
-La suite se ejecutó contra Laravel 12 (Testbench 10, Pest 3) y Laravel 13
-(Testbench 11, Pest 4). El entorno local queda en Laravel 13; las constraints del
-paquete permiten Laravel 10–13 y Laravel 13 exige PHP 8.3+.
-
-## Licencia
-
-MIT. Consulta [LICENSE.md](LICENSE.md).
+MIT. See [LICENSE.md](LICENSE.md).
